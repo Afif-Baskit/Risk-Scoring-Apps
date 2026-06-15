@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baskit — Risk Analysis System</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --orange:#E8800A;--orange-dark:#C46A00;--orange-light:#FFF3E0;--orange-mid:#FFA726;
+  --white:#FFFFFF;--bg:#F8F6F2;--surface:#FFFFFF;--surface2:#FFF8F0;
+  --border:#E8E0D4;--border2:#D4C8B8;
+  --text:#1A1714;--text2:#5A524A;--text3:#9A8E84;
+  --green:#1B6B3A;--green-light:#E8F5EE;
+  --red:#B91C1C;--red-light:#FEF2F2;
+  --yellow:#92400E;--yellow-light:#FFFBEB;
+  --blue:#1E40AF;--blue-light:#EFF6FF;
+  --radius:10px;--radius-lg:14px;
+  --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+/* LAYOUT */
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:200}
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.content{padding:24px;flex:1}
+/* SIDEBAR */
+.sidebar-logo{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:var(--orange);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0}
+.logo-text{font-weight:700;font-size:15px;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3);font-weight:400}
+.nav-section{padding:16px 12px 8px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:1px 8px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s}
+.nav-item:hover{background:var(--orange-light);color:var(--orange-dark)}
+.nav-item.active{background:var(--orange);color:#fff}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--orange);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px}
+.nav-item.active .nav-badge{background:rgba(255,255,255,0.3)}
+/* TOPBAR */
+.page-title{font-size:16px;font-weight:700;color:var(--text)}
+.page-sub{font-size:12px;color:var(--text3);margin-top:1px}
+.user-chip{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--orange-light);border-radius:20px;cursor:pointer}
+.user-role{font-size:11px;font-weight:600;color:var(--orange-dark)}
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:16px}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:13px;font-weight:700;color:var(--text)}
+.card-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.card-body{padding:18px}
+/* SCORING SECTION HEADER */
+.section-hdr{background:var(--orange);color:#fff;padding:10px 16px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.section-hdr.sub{background:var(--orange-light);color:var(--orange-dark);font-size:11px}
+/* SCORE TABLE */
+.score-table{width:100%;border-collapse:collapse}
+.score-table th{background:var(--bg);font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.score-table th.center,.score-table td.center{text-align:center}
+.score-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.score-table tr:last-child td{border-bottom:none}
+.score-table tr:hover td{background:var(--surface2)}
+.score-table .subtotal td{background:var(--orange-light);font-weight:700;color:var(--orange-dark)}
+.no-col{color:var(--text3);width:36px}
+.max-col{color:var(--text3);width:60px}
+.score-col{font-weight:700;width:60px}
+/* SELECTS */
+select.score-sel{width:100%;padding:6px 10px;border:1px solid var(--border2);border-radius:7px;font-family:inherit;font-size:12px;color:var(--text);background:#fff;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%239A8E84' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px;min-width:160px}
+select.score-sel:focus{outline:none;border-color:var(--orange)}
+/* INPUTS */
+input[type=text],input[type=date],input[type=number],select.form-sel,textarea{width:100%;padding:8px 11px;border:1px solid var(--border2);border-radius:8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;outline:none;transition:border .15s}
+input:focus,select.form-sel:focus,textarea:focus{border-color:var(--orange)}
+select.form-sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%239A8E84' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;cursor:pointer}
+textarea{resize:vertical;min-height:72px}
+label.field-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid.three{grid-template-columns:1fr 1fr 1fr}
+.form-group{display:flex;flex-direction:column}
+.full{grid-column:1/-1}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:var(--orange-dark)}
+.btn-secondary{background:var(--white);color:var(--text);border:1px solid var(--border2)}
+.btn-secondary:hover{background:var(--bg)}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid #FECACA}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-xs{padding:4px 9px;font-size:11px;border-radius:6px}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-approved{background:var(--green-light);color:var(--green)}
+.badge-review{background:var(--yellow-light);color:var(--yellow)}
+.badge-rejected{background:var(--red-light);color:var(--red)}
+.badge-pending{background:var(--bg);color:var(--text3);border:1px solid var(--border)}
+.badge-orange{background:var(--orange-light);color:var(--orange-dark)}
+.badge-draft{background:#F1F5F9;color:#475569}
+/* SCORE DISPLAY */
+.score-hero{text-align:center;padding:20px}
+.score-num{font-size:64px;font-weight:700;line-height:1}
+.score-num.strong{color:var(--green)}
+.score-num.good{color:#059669}
+.score-num.notrecom{color:var(--yellow)}
+.score-num.weak{color:#D97706}
+.score-num.rejected{color:var(--red)}
+.score-num.pending{color:var(--text3)}
+/* APPROVAL STEPPER */
+.stepper{display:flex;align-items:center;gap:0;margin-bottom:20px}
+.step{display:flex;align-items:center;gap:8px;flex:1}
+.step-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;border:2px solid var(--border)}
+.step-circle.done{background:var(--green);border-color:var(--green);color:#fff}
+.step-circle.active{background:var(--orange);border-color:var(--orange);color:#fff}
+.step-circle.pending{background:var(--white);border-color:var(--border);color:var(--text3)}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 4px}
+.step-line.done{background:var(--green)}
+.step-label{font-size:11px;font-weight:600;color:var(--text2)}
+.step-sub{font-size:10px;color:var(--text3)}
+/* LIST TABLE */
+.list-table{width:100%;border-collapse:collapse}
+.list-table th{background:var(--bg);font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+.list-table td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:12px}
+.list-table tr:last-child td{border-bottom:none}
+.list-table tr:hover td{background:var(--surface2);cursor:pointer}
+/* CALCULATOR */
+.calc-section{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+.calc-hdr{background:var(--orange);color:#fff;padding:8px 14px;font-size:12px;font-weight:700}
+.calc-row{display:grid;grid-template-columns:220px 1fr 1fr;gap:0;border-bottom:1px solid var(--border)}
+.calc-row:last-child{border-bottom:none}
+.calc-cell{padding:9px 14px;font-size:12px;border-right:1px solid var(--border)}
+.calc-cell:last-child{border-right:none}
+.calc-cell.label{color:var(--text2);font-weight:500}
+.calc-cell.value{font-weight:700;color:var(--text)}
+.calc-cell.note{color:var(--text3);font-size:11px}
+.calc-cell.highlight{background:var(--orange-light);font-weight:700;color:var(--orange-dark)}
+.calc-cell.red-bg{background:var(--red-light);color:var(--red);font-weight:700}
+.calc-cell.green-bg{background:var(--green-light);color:var(--green);font-weight:700}
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 20px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange)}
+.tab:hover:not(.active){color:var(--text2)}
+/* MASTER DATA */
+.master-param{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.master-param:last-child{border-bottom:none}
+/* MISC */
+.empty-state{text-align:center;padding:48px 24px;color:var(--text3)}
+.empty-state svg{width:40px;height:40px;margin:0 auto 12px;display:block;opacity:.4}
+.flex{display:flex;align-items:center;gap:8px}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.mt{margin-top:16px}
+.alert{padding:12px 16px;border-radius:8px;font-size:12px;margin-bottom:16px}
+.alert-warning{background:var(--yellow-light);color:var(--yellow);border:1px solid #FDE68A}
+.alert-success{background:var(--green-light);color:var(--green);border:1px solid #A7F3D0}
+.alert-info{background:var(--blue-light);color:var(--blue);border:1px solid #BFDBFE}
+.score-expl{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--text2);margin-top:6px;line-height:1.7}
+.verdict-banner{padding:14px 20px;border-radius:10px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.verdict-strong{background:#D1FAE5;border:1px solid #6EE7B7}
+.verdict-good{background:#ECFDF5;border:1px solid #A7F3D0}
+.verdict-notrecom{background:var(--yellow-light);border:1px solid #FDE68A}
+.verdict-weak{background:#FEF3C7;border:1px solid #FCD34D}
+.verdict-rejected{background:var(--red-light);border:1px solid #FECACA}
+.verdict-icon{font-size:24px}
+.verdict-title{font-size:15px;font-weight:700}
+.verdict-desc{font-size:12px;color:var(--text2);margin-top:2px}
+.page{display:none}
+.page.active{display:block}
+.scroll-x{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">B</div>
+    <div><div class="logo-text">baskit</div><div class="logo-sub">Risk Analysis</div></div>
+  </div>
+  <div class="nav-section">Menu Utama</div>
+  <div class="nav-item active" onclick="navigate('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-item" onclick="navigate('new-scoring')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    New Scoring
+  </div>
+  <div class="nav-item" onclick="navigate('list')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    Data Scoring
+    <span class="nav-badge" id="pending-badge">0</span>
+  </div>
+  <div class="nav-item" onclick="navigate('approval')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    Approval Queue
+    <span class="nav-badge" id="approval-badge">0</span>
+  </div>
+  <div class="nav-section">Pengaturan</div>
+  <div class="nav-item" onclick="navigate('master')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+    Master Data
+  </div>
+  <div style="margin-top:auto;padding:12px 16px;border-top:1px solid var(--border)">
+    <div style="font-size:11px;color:var(--text3)">Login sebagai:</div>
+    <select class="form-sel" id="roleSelector" onchange="updateRole()" style="margin-top:4px;font-size:12px;padding:5px 8px">
+      <option value="analyst">Risk Analyst</option>
+      <option value="manager">Risk & AR Manager</option>
+      <option value="cfo">CFO</option>
+    </select>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Dashboard</div>
+      <div class="page-sub" id="topbar-sub">Selamat datang di Baskit Risk Analysis System</div>
+    </div>
+    <div class="flex">
+      <div id="current-date" style="font-size:12px;color:var(--text3)"></div>
+      <div class="user-chip">
+        <span id="role-display" class="user-role">Risk Analyst</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+      <div class="card" style="margin:0"><div class="card-body" style="text-align:center">
+        <div style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Total Submission</div>
+        <div style="font-size:36px;font-weight:700;color:var(--text);margin:6px 0" id="stat-total">0</div>
+        <div style="font-size:11px;color:var(--text3)">Semua data</div>
+      </div></div>
+      <div class="card" style="margin:0"><div class="card-body" style="text-align:center">
+        <div style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Pending Approval</div>
+        <div style="font-size:36px;font-weight:700;color:var(--orange);margin:6px 0" id="stat-pending">0</div>
+        <div style="font-size:11px;color:var(--text3)">Menunggu review</div>
+      </div></div>
+      <div class="card" style="margin:0"><div class="card-body" style="text-align:center">
+        <div style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Approved</div>
+        <div style="font-size:36px;font-weight:700;color:var(--green);margin:6px 0" id="stat-approved">0</div>
+        <div style="font-size:11px;color:var(--text3)">Disetujui</div>
+      </div></div>
+      <div class="card" style="margin:0"><div class="card-body" style="text-align:center">
+        <div style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Rejected</div>
+        <div style="font-size:36px;font-weight:700;color:var(--red);margin:6px 0" id="stat-rejected">0</div>
+        <div style="font-size:11px;color:var(--text3)">Ditolak</div>
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Submission Terbaru</div></div><button class="btn btn-secondary btn-sm" onclick="navigate('list')">Lihat Semua</button></div>
+      <div class="scroll-x"><table class="list-table" id="dash-recent">
+        <thead><tr><th>Tanggal</th><th>Customer</th><th>Tipe</th><th>Score</th><th>Verdict</th><th>Status</th></tr></thead>
+        <tbody id="dash-recent-body"><tr><td colspan="6"><div class="empty-state" style="padding:24px">Belum ada data submission.</div></td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- NEW SCORING -->
+  <div class="page" id="page-new-scoring">
+    <div class="tabs">
+      <div class="tab active" id="tab-info" onclick="showTab('info')">1. Info Customer</div>
+      <div class="tab" id="tab-scoring" onclick="showTab('scoring')">2. Scoring</div>
+      <div class="tab" id="tab-calc" onclick="showTab('calc')">3. Calculator</div>
+      <div class="tab" id="tab-submit" onclick="showTab('submit')">4. Submit</div>
+    </div>
+
+    <!-- TAB: INFO -->
+    <div id="tab-content-info">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Customer Information</div></div>
+      <div class="card-body">
+        <div class="form-grid" style="margin-bottom:14px">
+          <div class="form-group">
+            <label class="field-label">Tipe Mitra</label>
+            <select class="form-sel" id="f-type" onchange="onTypeChange()">
+              <option value="gt">General Trade (Distributor)</option>
+              <option value="brand">Brand / Supplier</option>
+            </select>
+          </div>
+          <div class="form-group" id="brand-cat-wrap" style="display:none">
+            <label class="field-label">Sales Category Brand</label>
+            <select class="form-sel" id="f-brand-cat" onchange="renderScoring()">
+              <option value="bpc">BPC — Beauty & Personal Care</option>
+              <option value="fmcg">FMCG — Fast Moving Consumer Goods</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label class="field-label">Submission Date</label><input type="date" id="f-date"></div>
+          <div class="form-group"><label class="field-label">Sales Name</label><input type="text" id="f-sales" placeholder="Nama sales / analyst"></div>
+          <div class="form-group full"><label class="field-label">Customer Name</label><input type="text" id="f-cust" placeholder="PT / CV / UD / Nama Brand..."></div>
+          <div class="form-group"><label class="field-label">Business Entity (PT/CV/UD)</label>
+            <select class="form-sel" id="f-entity">
+              <option value="">— Pilih —</option>
+              <option>PT</option><option>CV</option><option>UD</option><option>Perorangan</option><option>Koperasi</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="field-label">Business Field / Product</label><input type="text" id="f-field" placeholder="Bidang usaha / produk"></div>
+          <div class="form-group full"><label class="field-label">Address</label><input type="text" id="f-address" placeholder="Alamat lengkap"></div>
+          <div class="form-group"><label class="field-label">City / Province</label><input type="text" id="f-city" placeholder="Kota, Provinsi"></div>
+          <div class="form-group"><label class="field-label">Project / Credit Value (IDR)</label><input type="text" id="f-value" placeholder="50,000,000" oninput="formatIDR(this)"></div>
+          <div class="form-group"><label class="field-label">Proposed TOP (days)</label>
+            <select class="form-sel" id="f-top">
+              <option value="">— Pilih —</option>
+              <option value="0">COD / 0 hari</option>
+              <option value="14">&le;14 hari</option>
+              <option value="30">&le;30 hari</option>
+              <option value="45">&le;45 hari</option>
+              <option value="60">&le;60 hari</option>
+              <option value="61">&gt;60 hari</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="field-label">Contribution Margin (%)</label>
+            <select class="form-sel" id="f-cm">
+              <option value="">— Pilih —</option>
+              <option value="gt15">&gt;15%</option>
+              <option value="10-15">&gt;10–15%</option>
+              <option value="5-10">5–10%</option>
+              <option value="lt5">&lt;5%</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="field-label">Public Listed Company</label>
+            <select class="form-sel" id="f-listed"><option value="No">No</option><option value="Yes">Yes</option></select>
+          </div>
+          <div class="form-group"><label class="field-label">Company Website</label><input type="text" id="f-web" placeholder="www... / N/A"></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px">
+      <button class="btn btn-primary" onclick="showTab('scoring')">Lanjut ke Scoring →</button>
+    </div>
+    </div>
+
+    <!-- TAB: SCORING -->
+    <div id="tab-content-scoring" style="display:none">
+      <div id="scoring-container"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button class="btn btn-secondary" onclick="showTab('info')">← Kembali</button>
+        <button class="btn btn-primary" onclick="showTab('calc')">Lanjut ke Calculator →</button>
+      </div>
+    </div>
+
+    <!-- TAB: CALC -->
+    <div id="tab-content-calc" style="display:none">
+      <div id="calc-container"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button class="btn btn-secondary" onclick="showTab('scoring')">← Kembali</button>
+        <button class="btn btn-primary" onclick="showTab('submit')">Lanjut ke Submit →</button>
+      </div>
+    </div>
+
+    <!-- TAB: SUBMIT -->
+    <div id="tab-content-submit" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Analyst Notes & Sign-off</div></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group full"><label class="field-label">Risk Mitigation Recommendations</label><textarea id="f-mitigation" placeholder="Tulis rekomendasi mitigasi risiko..."></textarea></div>
+            <div class="form-group full"><label class="field-label">Special Conditions / Notes</label><textarea id="f-notes" placeholder="Catatan khusus atau kondisi tambahan..."></textarea></div>
+          </div>
+        </div>
+      </div>
+      <div id="submit-summary"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button class="btn btn-secondary" onclick="showTab('calc')">← Kembali</button>
+        <button class="btn btn-primary" onclick="submitScoring()">✓ Submit ke Approval</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="page" id="page-list">
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Data Scoring</div><div class="card-sub">Semua submission risk analysis</div></div>
+        <div class="flex">
+          <select class="form-sel" id="filter-type" onchange="renderList()" style="width:auto;font-size:12px">
+            <option value="">Semua Tipe</option>
+            <option value="gt">General Trade</option>
+            <option value="brand">Brand</option>
+          </select>
+          <select class="form-sel" id="filter-status" onchange="renderList()" style="width:auto;font-size:12px">
+            <option value="">Semua Status</option>
+            <option value="draft">Draft</option>
+            <option value="analyst">Analyst Review</option>
+            <option value="manager">Manager Review</option>
+            <option value="cfo">CFO Review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="navigate('new-scoring')">+ New</button>
+        </div>
+      </div>
+      <div class="scroll-x"><table class="list-table">
+        <thead><tr><th>#</th><th>Tanggal</th><th>Customer</th><th>Tipe</th><th>Sales</th><th>PO Value</th><th>Score</th><th>Verdict</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="list-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- APPROVAL -->
+  <div class="page" id="page-approval">
+    <div id="approval-content"></div>
+  </div>
+
+  <!-- DETAIL / EDIT -->
+  <div class="page" id="page-detail">
+    <div id="detail-content"></div>
+  </div>
+
+  <!-- MASTER DATA -->
+  <div class="page" id="page-master">
+    <div class="tabs">
+      <div class="tab active" id="mtab-scoring" onclick="showMasterTab('scoring')">Parameter Scoring</div>
+      <div class="tab" id="mtab-calc" onclick="showMasterTab('calc')">Parameter Calculator</div>
+      <div class="tab" id="mtab-verdict" onclick="showMasterTab('verdict')">Verdict Threshold</div>
+    </div>
+    <div id="master-content"></div>
+  </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ============ STATE ============
+let currentRole = 'analyst';
+let submissions = JSON.parse(localStorage.getItem('baskit_submissions') || '[]');
+let masterData = JSON.parse(localStorage.getItem('baskit_master') || 'null') || getDefaultMaster();
+let editingId = null;
+let currentScores = {};
+
+// ============ DEFAULT MASTER DATA ============
+function getDefaultMaster() {
+  return {
+    scoring: {
+      gt: {
+        s1: { label:"Business Foundation", max:12, items:[
+          { no:1, label:"Type of Business Entity", key:"entity", max:4, options:[
+            {label:"PT",score:4},{label:"CV",score:3},{label:"UD",score:1},{label:"Perorangan",score:0.5}
+          ]},
+          { no:2, label:"Length of Business", key:"length", max:4, options:[
+            {label:">10 years",score:4},{label:"5-10 years",score:3.5},{label:"3-5 years",score:3},{label:"1-3 years",score:2},{label:"<1 year",score:1}
+          ]},
+          { no:3, label:"Number of Employees", key:"employees", max:2, options:[
+            {label:">50",score:2},{label:"10-50",score:1.5},{label:"5-10",score:1},{label:"<5",score:0.5}
+          ]},
+          { no:4, label:"Number of Customers/Outlets", key:"customers", max:2, options:[
+            {label:">100",score:2},{label:"50-100",score:1.5},{label:"20-50",score:1},{label:"<20",score:0.5}
+          ]}
+        ]},
+        s2: { label:"Financial Capacity", max:20, items:[
+          { no:5, label:"Transaction Value vs Annual Sales", key:"txVsAnnual", max:5, options:[
+            {label:"<10%",score:5},{label:"10-20%",score:4},{label:"20-30%",score:3},{label:"30-50%",score:2},{label:">50%",score:1}
+          ]},
+          { no:6, label:"Net Profit Margin", key:"npm", max:5, options:[
+            {label:">10%",score:5},{label:"5-10%",score:4},{label:"0-5%",score:2},{label:"Negative",score:0}
+          ]},
+          { no:7, label:"Liquidity Ratio (Current Ratio)", key:"liquidity", max:5, options:[
+            {label:">2.0",score:5},{label:"1.5-2.0",score:4},{label:"1.0-1.5",score:2.5},{label:"<1.0",score:1}
+          ]},
+          { no:8, label:"Avg Monthly Bank Balance vs Transaction Value", key:"bankBal", max:5, options:[
+            {label:">70%",score:5},{label:"30-70%",score:4},{label:"10-30%",score:2},{label:"<10%",score:1}
+          ]}
+        ]},
+        s3: { label:"Bank & Cashflow Quality", max:8, items:[
+          { no:9, label:"Bank Account on Entity Name (not personal)", key:"bankEntity", max:3, options:[
+            {label:"Entity / Yes",score:3},{label:"Personal / No",score:0}
+          ]},
+          { no:10, label:"6-Month Bank Statement Quality", key:"bankStmt", max:3, options:[
+            {label:"Clean — no flags",score:3},{label:"Few minor flags",score:1.5},{label:"Multiple red flags",score:0}
+          ]},
+          { no:11, label:"Average Daily Transaction Frequency", key:"txFreq", max:2, options:[
+            {label:"High — daily activity",score:2},{label:"Medium",score:1},{label:"Low — sparse activity",score:0.5}
+          ]}
+        ]},
+        s4: { label:"Collateral & Guarantee", max:12, items:[
+          { no:12, label:"Personal Guarantee from Owner/Director", key:"pg", max:3, options:[
+            {label:"Signed PG / Yes",score:3},{label:"PG not avail / No",score:0}
+          ]},
+          { no:13, label:"Post-Dated Cheque / Giro", key:"giro", max:3, options:[
+            {label:"Yes — full coverage",score:3},{label:"Partial coverage",score:1.5},{label:"No",score:0}
+          ]},
+          { no:14, label:"Land/Building Value vs Credit Limit", key:"landVal", max:3, options:[
+            {label:">2x credit limit",score:3},{label:"1-2x credit limit",score:2},{label:"<1x credit limit",score:1},{label:"No collateral",score:0}
+          ]},
+          { no:15, label:"Other Self-Owned Assets (Vehicle, Equipment)", key:"otherAsset", max:3, options:[
+            {label:">2x credit limit",score:3},{label:"1-2x credit limit",score:2},{label:"<1x credit limit",score:1},{label:"None",score:0}
+          ]}
+        ]},
+        s5: { label:"Operational Conditions", max:8, items:[
+          { no:16, label:"Site Visit Completed & Verified", key:"siteVisit", max:2, options:[
+            {label:"Yes and full verified",score:2},{label:"Partial verification",score:1},{label:"Not visited",score:0}
+          ]},
+          { no:17, label:"Customer Cooperation Level", key:"coop", max:2, options:[
+            {label:"Very Cooperative",score:2},{label:"Cooperative",score:1.5},{label:"Reluctant",score:0.5},{label:"Difficult",score:0}
+          ]},
+          { no:18, label:"Business Activity & Inventory Confirmed", key:"bizActivity", max:2, options:[
+            {label:"Active and confirmed",score:2},{label:"Partial confirmation",score:1},{label:"Not informed",score:0}
+          ]},
+          { no:19, label:"Location Quality", key:"location", max:2, options:[
+            {label:"Strategic / Arterial",score:2},{label:"Collector roads",score:1.5},{label:"Local roads",score:1},{label:"Remote",score:0.5}
+          ]}
+        ]},
+        s6: { label:"General Trading Specifics", max:40, items:[
+          { no:20, label:"Inventory Turnover (per year)", key:"invTurn", max:8, options:[
+            {label:">12x / year",score:8},{label:"6-12x / year",score:6},{label:"3-6x / year",score:4},{label:"<3x / year",score:2}
+          ]},
+          { no:21, label:"Distribution Coverage Area", key:"distArea", max:8, options:[
+            {label:"Multi-province",score:8},{label:"Regional (multi-city)",score:6},{label:"Single city",score:4},{label:"Limited area",score:2}
+          ]},
+          { no:22, label:"Top Buyer Concentration", key:"buyerConc", max:8, options:[
+            {label:"<10%",score:8},{label:"10-20%",score:6},{label:"20-40%",score:4},{label:">40%",score:2}
+          ]},
+          { no:23, label:"Product / Principal Diversification", key:"principalDiv", max:6, options:[
+            {label:"Multi-principal (>3)",score:6},{label:"2-3 principals",score:4},{label:"Single principal",score:2}
+          ]},
+          { no:24, label:"Trade History with Suppliers", key:"tradeHist", max:6, options:[
+            {label:">3 years stable",score:6},{label:"1-3 years",score:4},{label:"<1 year",score:2},{label:"New / no history",score:0}
+          ]},
+          { no:25, label:"Days Sales Outstanding (DSO)", key:"dso", max:4, options:[
+            {label:"<30 days",score:4},{label:"30-45 days",score:3},{label:"45-60 days",score:2},{label:">60 days",score:0.5}
+          ]}
+        ]}
+      },
+      brand_bpc: {
+        s6: { label:"BPC Specific", max:40, items:[
+          { no:20, label:"BPOM / Halal Certification Status", key:"bpom", max:10, options:[
+            {label:"All products certified",score:10},{label:"Most products (>80%) certified",score:7},{label:"Partial (<80%) certified",score:4},{label:"Not certified",score:0}
+          ]},
+          { no:21, label:"Product Expiry Management & Turnover", key:"expiry", max:8, options:[
+            {label:"Fast turnover (<6 months)",score:8},{label:"Medium (6-12 months)",score:5},{label:"Slow (12-18 months)",score:2.5},{label:"Risky (>18 months)",score:1}
+          ]},
+          { no:22, label:"Distribution Channel Mix", key:"chanMix", max:6, options:[
+            {label:"Multi-channel (4+ types)",score:6},{label:"Diversified (2-3 types)",score:4},{label:"Single channel",score:2}
+          ]},
+          { no:23, label:"New Product Launch Cadence", key:"launchCad", max:6, options:[
+            {label:"Structured (quarterly)",score:6},{label:"Regular (semi-annual)",score:4.5},{label:"Ad-hoc / sporadic",score:2.5},{label:"No new launches",score:1}
+          ]},
+          { no:24, label:"Brand Portfolio Breadth", key:"portfolio", max:5, options:[
+            {label:">5 brands/lines",score:5},{label:"2-5 brands/lines",score:3.5},{label:"Single brand",score:2}
+          ]},
+          { no:25, label:"Marketing Spend Discipline", key:"mktSpend", max:5, options:[
+            {label:"<15%",score:5},{label:"15-25%",score:3.5},{label:"25-35%",score:2},{label:">35%",score:0.5}
+          ]}
+        ]}
+      },
+      brand_fmcg: {
+        s6: { label:"FMCG Specific", max:40, items:[
+          { no:20, label:"SKU Rationalization & Portfolio Discipline", key:"sku", max:8, options:[
+            {label:"Highly rationalized (<20 core SKUs)",score:8},{label:"Moderate (20-50 SKUs)",score:6},{label:"Large (50-100 SKUs)",score:4},{label:"Unmanaged (>100 SKUs)",score:2}
+          ]},
+          { no:21, label:"Product Shelf Life & Freshness", key:"shelfLife", max:8, options:[
+            {label:">12 months shelf life",score:8},{label:"6-12 months",score:6},{label:"3-6 months",score:4},{label:"<3 months",score:1}
+          ]},
+          { no:22, label:"Modern Trade vs General Trade Mix", key:"tradeMix", max:6, options:[
+            {label:"Omnichannel balanced",score:6},{label:"Diversified (MT+GT+online)",score:4},{label:"Single channel focus",score:2}
+          ]},
+          { no:23, label:"Market Penetration Rate", key:"penetration", max:6, options:[
+            {label:"National >50% coverage",score:6},{label:"Regional multi-province",score:4.5},{label:"Single province",score:2.5},{label:"Local / limited",score:1}
+          ]},
+          { no:24, label:"Brand Recognition & Consumer Demand Pull", key:"brandRecog", max:6, options:[
+            {label:"National brand / household name",score:6},{label:"Strong regional brand",score:4.5},{label:"Known in segment",score:2.5},{label:"New / unknown",score:1}
+          ]},
+          { no:25, label:"Promo & Trade Spend Efficiency", key:"tradeSpend", max:6, options:[
+            {label:"<10% of revenue (efficient)",score:6},{label:"10-20%",score:4.5},{label:"20-30%",score:2.5},{label:">30% (excessive)",score:0.5}
+          ]}
+        ]}
+      }
+    },
+    calc: {
+      riskMatrix: [
+        { cm:"gt15", top:"0", level:"STRONG" },
+        { cm:"gt15", top:"14", level:"STRONG" },
+        { cm:"gt15", top:"30", level:"GOOD" },
+        { cm:"gt15", top:"45", level:"GOOD" },
+        { cm:"gt15", top:"60", level:"NOT RECOMMEND" },
+        { cm:"gt15", top:"61", level:"WEAK" },
+        { cm:"10-15", top:"0", level:"STRONG" },
+        { cm:"10-15", top:"14", level:"GOOD" },
+        { cm:"10-15", top:"30", level:"GOOD" },
+        { cm:"10-15", top:"45", level:"NOT RECOMMEND" },
+        { cm:"10-15", top:"60", level:"WEAK" },
+        { cm:"10-15", top:"61", level:"REJECTED" },
+        { cm:"5-10", top:"0", level:"GOOD" },
+        { cm:"5-10", top:"14", level:"GOOD" },
+        { cm:"5-10", top:"30", level:"NOT RECOMMEND" },
+        { cm:"5-10", top:"45", level:"WEAK" },
+        { cm:"5-10", top:"60", level:"REJECTED" },
+        { cm:"5-10", top:"61", level:"REJECTED" },
+        { cm:"lt5", top:"0", level:"NOT RECOMMEND" },
+        { cm:"lt5", top:"14", level:"WEAK" },
+        { cm:"lt5", top:"30", level:"REJECTED" },
+        { cm:"lt5", top:"45", level:"REJECTED" },
+        { cm:"lt5", top:"60", level:"REJECTED" },
+        { cm:"lt5", top:"61", level:"REJECTED" },
+      ],
+      scoreThreshold: [
+        { min:85, max:100, tier:"STRONG" },
+        { min:75, max:84.9, tier:"GOOD" },
+        { min:65, max:74.9, tier:"NOT RECOMMEND" },
+        { min:50, max:64.9, tier:"WEAK" },
+        { min:0, max:49.9, tier:"REJECTED" }
+      ],
+      tierAdjust: {
+        "STRONG": { up:1, down:-1 },
+        "GOOD": { up:1, down:-1 },
+        "NOT RECOMMEND": { up:1, down:-1 },
+        "WEAK": { up:1, down:-1 },
+        "REJECTED": { up:0, down:0 }
+      },
+      tierOrder: ["STRONG","GOOD","NOT RECOMMEND","WEAK","REJECTED"],
+      disburseRate: { "STRONG":100, "GOOD":80, "NOT RECOMMEND":60, "WEAK":40, "REJECTED":0 },
+      maxCap: { "STRONG":6000000000, "GOOD":5000000000, "NOT RECOMMEND":4000000000, "WEAK":2000000000, "REJECTED":2000000000 },
+      approvalAuthority: {
+        "STRONG":"Risk & AR Manager",
+        "GOOD":"Risk & AR Manager",
+        "NOT RECOMMEND":"CFO",
+        "WEAK":"CEO Exception via Risk Committee",
+        "REJECTED":"CEO Exception via Risk Committee"
+      }
+    },
+    verdict: [
+      { min:80, max:100, label:"Strong", color:"strong" },
+      { min:60, max:79, label:"Good", color:"good" },
+      { min:51, max:59, label:"Not Recommend", color:"notrecom" },
+      { min:40, max:50, label:"Weak", color:"weak" },
+      { min:0, max:39, label:"REJECTED", color:"rejected" }
+    ]
+  };
+}
+
+// ============ UTILS ============
+function formatIDR(el){
+  let v=el.value.replace(/\D/g,'');
+  el.value=v?parseInt(v).toLocaleString('id-ID'):'';
+}
+function parseIDR(s){return parseInt((s||'0').replace(/\D/g,''))||0;}
+function fmtIDR(n){return 'IDR '+n.toLocaleString('id-ID');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function saveData(){localStorage.setItem('baskit_submissions',JSON.stringify(submissions));localStorage.setItem('baskit_master',JSON.stringify(masterData));}
+
+function getScoreTier(score){
+  for(let t of masterData.verdict){
+    if(score>=t.min && score<=t.max) return t;
+  }
+  return {label:"REJECTED",color:"rejected"};
+}
+
+function getCalcTier(score){
+  for(let t of masterData.calc.scoreThreshold){
+    if(score>=t.min && score<=t.max) return t.tier;
+  }
+  return "REJECTED";
+}
+
+function getBaseRisk(cm,top){
+  let r=masterData.calc.riskMatrix.find(x=>x.cm===cm&&x.top===String(top));
+  return r?r.level:"REJECTED";
+}
+
+function adjustTier(base, scoreTier){
+  let order=masterData.calc.tierOrder;
+  let bi=order.indexOf(base);
+  let si=order.indexOf(scoreTier);
+  if(si===-1||bi===-1) return base;
+  if(si<bi) return order[Math.max(0,bi-1)];
+  if(si>bi) return order[Math.min(order.length-1,bi+1)];
+  return base;
+}
+
+// ============ NAVIGATION ============
+function navigate(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const titles={dashboard:'Dashboard',list:'Data Scoring','new-scoring':'New Scoring',approval:'Approval Queue',master:'Master Data',detail:'Detail Submission'};
+  document.getElementById('topbar-title').textContent=titles[page]||page;
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+page+"'")) n.classList.add('active');
+  });
+  if(page==='list') renderList();
+  if(page==='approval') renderApproval();
+  if(page==='dashboard') renderDashboard();
+  if(page==='master') renderMaster('scoring');
+}
+
+function updateRole(){
+  currentRole=document.getElementById('roleSelector').value;
+  const labels={analyst:'Risk Analyst',manager:'Risk & AR Manager',cfo:'CFO'};
+  document.getElementById('role-display').textContent=labels[currentRole];
+}
+
+// ============ SCORING CONFIG ============
+function getScoringConfig(type, brandCat){
+  const md=masterData.scoring;
+  let sections=[];
+  if(type==='gt'){
+    sections=[md.gt.s1,md.gt.s2,md.gt.s3,md.gt.s4,md.gt.s5,md.gt.s6];
+  } else {
+    sections=[md.gt.s1,md.gt.s2,md.gt.s3,md.gt.s4,md.gt.s5];
+    if(brandCat==='bpc') sections.push(md.brand_bpc.s6);
+    else sections.push(md.brand_fmcg.s6);
+  }
+  return sections;
+}
+
+// ============ RENDER SCORING ============
+function renderScoring(preload){
+  const type=document.getElementById('f-type').value;
+  const brandCat=document.getElementById('f-brand-cat').value;
+  const sections=getScoringConfig(type,brandCat);
+  let html='';
+  sections.forEach(sec=>{
+    html+=`<div class="card" style="margin-bottom:14px">
+      <div class="section-hdr"><span>${sec.label}</span><span>${sec.max} pts</span></div>
+      <div class="scroll-x"><table class="score-table">
+      <thead><tr><th class="no-col">No</th><th>Criterion</th><th>Selection</th><th class="center max-col">Max</th><th class="center score-col">Score</th></tr></thead>
+      <tbody>`;
+    sec.items.forEach(item=>{
+      const preVal = preload && preload[item.key] !== undefined ? preload[item.key] : '';
+      html+=`<tr>
+        <td class="no-col">${item.no}</td>
+        <td>${item.label}</td>
+        <td><select class="score-sel" id="sc_${item.key}" onchange="recalcScore()">
+          <option value="">— Pilih —</option>
+          ${item.options.map(o=>`<option value="${o.score}" ${preVal===o.score||preVal===String(o.score)?'selected':''}>${o.label}</option>`).join('')}
+        </select></td>
+        <td class="center" style="color:var(--text3)">${item.max}</td>
+        <td class="center score-col" id="sc_val_${item.key}">—</td>
+      </tr>`;
+    });
+    html+=`</tbody>
+    <tfoot><tr class="subtotal"><td colspan="3" style="text-align:right">SUBTOTAL — ${sec.label}</td><td class="center">${sec.max}</td><td class="center" id="sub_${sec.label.replace(/[^a-zA-Z]/g,'_')}">—</td></tr></tfoot>
+    </table></div></div>`;
+  });
+  document.getElementById('scoring-container').innerHTML=html;
+  recalcScore();
+}
+
+function recalcScore(){
+  const type=document.getElementById('f-type').value;
+  const brandCat=document.getElementById('f-brand-cat').value;
+  const sections=getScoringConfig(type,brandCat);
+  let totalScore=0, totalMax=0;
+  currentScores={};
+  sections.forEach(sec=>{
+    let secTotal=0;
+    sec.items.forEach(item=>{
+      const sel=document.getElementById('sc_'+item.key);
+      if(!sel) return;
+      const v=parseFloat(sel.value)||0;
+      currentScores[item.key]=v;
+      secTotal+=v;
+      const vEl=document.getElementById('sc_val_'+item.key);
+      if(vEl) vEl.textContent=v||'—';
+    });
+    totalScore+=secTotal;
+    totalMax+=sec.max;
+    const subKey='sub_'+sec.label.replace(/[^a-zA-Z]/g,'_');
+    const subEl=document.getElementById(subKey);
+    if(subEl) subEl.textContent=secTotal.toFixed(1);
+  });
+  return {totalScore:parseFloat(totalScore.toFixed(1)),totalMax};
+}
+
+function onTypeChange(){
+  const type=document.getElementById('f-type').value;
+  document.getElementById('brand-cat-wrap').style.display=type==='brand'?'':'none';
+  renderScoring();
+}
+
+// ============ CALCULATOR ============
+function renderCalc(){
+  const {totalScore}=recalcScore();
+  const cm=document.getElementById('f-cm').value||'';
+  const top=document.getElementById('f-top').value||'';
+  const poVal=parseIDR(document.getElementById('f-value').value);
+  const custName=document.getElementById('f-cust').value||'—';
+
+  const baseRisk=cm&&top?getBaseRisk(cm,top):'—';
+  const scoreTier=getCalcTier(totalScore);
+  const finalRisk=baseRisk!=='—'?adjustTier(baseRisk,scoreTier):'—';
+  const disburseRate=finalRisk!=='—'?(masterData.calc.disburseRate[finalRisk]||0):0;
+  const maxCap=finalRisk!=='—'?(masterData.calc.maxCap[finalRisk]||0):0;
+  const calcAmt=poVal*(disburseRate/100);
+  const finalDisburse=Math.min(calcAmt,maxCap);
+  const authority=finalRisk!=='—'?(masterData.calc.approvalAuthority[finalRisk]||'—'):'—';
+  const deviationNeeded=poVal>maxCap?'Yes':'No';
+
+  const riskColor={'STRONG':'green-bg','GOOD':'green-bg','NOT RECOMMEND':'','WEAK':'','REJECTED':'red-bg'};
+  const rcStr=riskColor[finalRisk]||'';
+
+  let html=`
+  <div class="card">
+    <div class="section-hdr">Calculator Approval</div>
+    <div class="calc-section" style="margin:16px">
+      <div class="calc-hdr">1. INPUTS — Risk Analyst</div>
+      <div class="calc-row"><div class="calc-cell label">Customer Name</div><div class="calc-cell value">${custName}</div><div class="calc-cell note">Customer Name</div></div>
+      <div class="calc-row"><div class="calc-cell label">PO Value (IDR)</div><div class="calc-cell value">${fmtIDR(poVal)}</div><div class="calc-cell note">Requested PO value</div></div>
+      <div class="calc-row"><div class="calc-cell label">Contribution Margin (%)</div><div class="calc-cell value">${cm||'—'}</div><div class="calc-cell note">Contribution Margin informed by Form</div></div>
+      <div class="calc-row"><div class="calc-cell label">Term of Payment (days)</div><div class="calc-cell value">${top?'≤'+top+' days':'—'}</div><div class="calc-cell note">Proposed TOP</div></div>
+      <div class="calc-row"><div class="calc-cell label">Credit Score (0–100)</div><div class="calc-cell value">${totalScore}</div><div class="calc-cell note">Final score from Credit Scoring</div></div>
+    </div>
+    <div class="calc-section" style="margin:0 16px 16px">
+      <div class="calc-hdr">2. CALCULATION</div>
+      <div class="calc-row"><div class="calc-cell label">a: Base Risk Level (from CM × TOP)</div><div class="calc-cell value">${baseRisk}</div><div class="calc-cell note">Source: Risk Matrix → Output: Strong / Good / Not recommend / Weak / REJECTED</div></div>
+      <div class="calc-row"><div class="calc-cell label">b: Credit Score Tier</div><div class="calc-cell value">${scoreTier}</div><div class="calc-cell note">Source: Scoring Assessment</div></div>
+      <div class="calc-row"><div class="calc-cell label">c: Final Risk Level (after Score adjustment)</div><div class="calc-cell ${rcStr} value">${finalRisk}</div><div class="calc-cell note">Source: a×b → Output: Strong / Good / Not recommend / Weak / REJECTED</div></div>
+      <div class="calc-row"><div class="calc-cell label">d: Base Disbursement %</div><div class="calc-cell value">${disburseRate}%</div><div class="calc-cell note">Strong=100% / Good=80% / Not recommend=60% / Weak=40% / Rejected=0%</div></div>
+      <div class="calc-row"><div class="calc-cell label">e: Max Exposure Cap (IDR)</div><div class="calc-cell value">${fmtIDR(maxCap)}</div><div class="calc-cell note">Strong=6B / Good=5B / Not recommend=4B / Weak=2B / Rejected=2B</div></div>
+    </div>
+    <div class="calc-section" style="margin:0 16px 16px">
+      <div class="calc-hdr">3. FINAL DECISION OUTPUT</div>
+      <div class="calc-row"><div class="calc-cell label">a: Calculated Amount (PO × Base%)</div><div class="calc-cell value">${fmtIDR(calcAmt)}</div><div class="calc-cell note">Source: PO Value × Base Disbursement</div></div>
+      <div class="calc-row"><div class="calc-cell label">b: FINAL DISBURSEMENT / MAX EXPOSURE (IDR)</div><div class="calc-cell highlight">${fmtIDR(finalDisburse)}</div><div class="calc-cell note">Formula: MIN(Calculated Amount, Max Exposure Cap) — the lower wins</div></div>
+      <div class="calc-row"><div class="calc-cell label">Approval Authority Required</div><div class="calc-cell ${rcStr}">${authority}</div><div class="calc-cell"></div></div>
+    </div>
+    <div class="calc-section" style="margin:0 16px 16px">
+      <div class="calc-hdr">4. DEVIATION APPROVAL</div>
+      <div class="calc-row"><div class="calc-cell label">If PO Value (IDR) &gt; Max Exposure Cap</div><div class="calc-cell value">${deviationNeeded}</div><div class="calc-cell note"></div></div>
+      <div class="calc-row"><div class="calc-cell label">Approval Authority Required</div><div class="calc-cell ${deviationNeeded==='Yes'?rcStr:''}">${deviationNeeded==='Yes'?authority:'—'}</div><div class="calc-cell"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Score Explanation</div></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div><div style="font-weight:700;font-size:12px;margin-bottom:6px">Score Verdict</div>
+          ${masterData.verdict.map(v=>`<div style="font-size:12px;padding:3px 0;color:var(--text2)">${v.min}–${v.max} → <strong>${v.label}</strong></div>`).join('')}
+        </div>
+        <div><div style="font-weight:700;font-size:12px;margin-bottom:6px">Final Decision Rules</div>
+          <div style="font-size:12px;line-height:1.9;color:var(--text2)">
+            &gt;85 → Approved<br>
+            &gt;75 &lt;85 → Approved with conditions = Shorten TOP / ask for reduce limit<br>
+            &gt;65 &lt;75 → Further review / add collateral / shorten TOP<br>
+            ≤65 &lt;50 → Auto rejected
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('calc-container').innerHTML=html;
+  return {finalRisk,totalScore,finalDisburse,disburseRate,authority,baseRisk,scoreTier};
+}
+
+// ============ SUBMIT ============
+function submitScoring(){
+  const custName=document.getElementById('f-cust').value;
+  if(!custName){ alert('Mohon isi Customer Name terlebih dahulu.'); showTab('info'); return; }
+  const {totalScore,finalRisk,finalDisburse,disburseRate,authority,baseRisk,scoreTier}=renderCalc();
+  const type=document.getElementById('f-type').value;
+  const brandCat=document.getElementById('f-brand-cat').value;
+  const tier=getScoreTier(totalScore);
+  const poVal=parseIDR(document.getElementById('f-value').value);
+
+  const sub={
+    id: editingId||uid(),
+    type, brandCat,
+    date: document.getElementById('f-date').value,
+    sales: document.getElementById('f-sales').value,
+    custName,
+    entity: document.getElementById('f-entity').value,
+    field: document.getElementById('f-field').value,
+    address: document.getElementById('f-address').value,
+    city: document.getElementById('f-city').value,
+    poValue: poVal,
+    top: document.getElementById('f-top').value,
+    cm: document.getElementById('f-cm').value,
+    listed: document.getElementById('f-listed').value,
+    website: document.getElementById('f-web').value,
+    scores: {...currentScores},
+    totalScore, finalRisk, finalDisburse, disburseRate, authority,
+    baseRisk, scoreTier,
+    verdictLabel: tier.label,
+    verdictColor: tier.color,
+    mitigation: document.getElementById('f-mitigation').value,
+    notes: document.getElementById('f-notes').value,
+    status: 'analyst',
+    approvalLog:[],
+    createdAt: editingId?undefined:new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  if(editingId){
+    const idx=submissions.findIndex(s=>s.id===editingId);
+    if(idx>=0){ sub.createdAt=submissions[idx].createdAt; submissions[idx]=sub; }
+    editingId=null;
+  } else {
+    sub.createdAt=sub.updatedAt;
+    submissions.unshift(sub);
+  }
+  saveData();
+  updateBadges();
+  resetNewForm();
+  navigate('list');
+  alert('✓ Scoring berhasil disubmit! Status: Menunggu review Analyst.');
+}
+
+function resetNewForm(){
+  editingId=null;
+  currentScores={};
+  ['f-date','f-sales','f-cust','f-field','f-address','f-city','f-value','f-web','f-mitigation','f-notes'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  ['f-type','f-entity','f-top','f-cm','f-listed','f-brand-cat'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.selectedIndex=0;
+  });
+  document.getElementById('f-date').valueAsDate=new Date();
+  onTypeChange();
+  showTab('info');
+}
+
+// ============ LIST ============
+function renderList(){
+  const typeF=document.getElementById('filter-type').value;
+  const statusF=document.getElementById('filter-status').value;
+  let data=submissions.filter(s=>{
+    if(typeF&&s.type!==typeF) return false;
+    if(statusF&&s.status!==statusF) return false;
+    return true;
+  });
+  const tbody=document.getElementById('list-body');
+  if(!data.length){ tbody.innerHTML='<tr><td colspan="10"><div class="empty-state" style="padding:24px">Belum ada data.</div></td></tr>'; return; }
+  tbody.innerHTML=data.map((s,i)=>{
+    const statusBadge=getStatusBadge(s.status);
+    const verdBadge=getVerdictBadge(s.verdictColor,s.verdictLabel);
+    const canEdit=s.status==='analyst'&&currentRole==='analyst';
+    return `<tr onclick="viewDetail('${s.id}')">
+      <td style="color:var(--text3)">${i+1}</td>
+      <td>${s.date||'—'}</td>
+      <td><strong>${s.custName}</strong></td>
+      <td><span class="badge badge-orange">${s.type==='gt'?'Gen. Trade':'Brand '+(s.brandCat||'').toUpperCase()}</span></td>
+      <td>${s.sales||'—'}</td>
+      <td style="font-size:12px">${s.poValue?fmtIDR(s.poValue):'—'}</td>
+      <td><strong>${s.totalScore}</strong>/100</td>
+      <td>${verdBadge}</td>
+      <td>${statusBadge}</td>
+      <td onclick="event.stopPropagation()">
+        ${canEdit?`<button class="btn btn-secondary btn-xs" onclick="editSubmission('${s.id}')">✎ Edit</button>`:''}
+        <button class="btn btn-secondary btn-xs" onclick="viewDetail('${s.id}')">👁 Detail</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function getStatusBadge(status){
+  const map={draft:'badge-draft',analyst:'badge-orange',manager:'badge-orange',cfo:'badge-orange',approved:'badge-approved',rejected:'badge-rejected'};
+  const label={draft:'Draft',analyst:'Analyst Review',manager:'Manager Review',cfo:'CFO Review',approved:'Approved',rejected:'Rejected'};
+  return `<span class="badge ${map[status]||'badge-draft'}">${label[status]||status}</span>`;
+}
+function getVerdictBadge(color,label){
+  const map={strong:'badge-approved',good:'badge-approved',notrecom:'badge-review',weak:'badge-review',rejected:'badge-rejected',pending:'badge-pending'};
+  return `<span class="badge ${map[color]||'badge-pending'}">${label||'—'}</span>`;
+}
+
+// ============ APPROVAL ============
+function renderApproval(){
+  const stageMap={analyst:'analyst',manager:'manager',cfo:'cfo'};
+  const myStage=stageMap[currentRole];
+  const pending=submissions.filter(s=>s.status===myStage);
+  let html='';
+  if(!pending.length){
+    html='<div class="card"><div class="card-body"><div class="empty-state">Tidak ada item yang menunggu approval Anda.</div></div></div>';
+  } else {
+    pending.forEach(s=>{
+      const tier=getScoreTier(s.totalScore);
+      html+=`<div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">${s.custName}</div>
+            <div class="card-sub">${s.date} • ${s.type==='gt'?'General Trade':'Brand '+s.brandCat.toUpperCase()} • Sales: ${s.sales}</div>
+          </div>
+          <div class="flex">
+            ${getVerdictBadge(s.verdictColor,s.verdictLabel)}
+            <strong style="font-size:20px;color:var(--text)">${s.totalScore}</strong>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+            <div><div style="font-size:11px;color:var(--text3)">PO Value</div><div style="font-weight:600">${fmtIDR(s.poValue)}</div></div>
+            <div><div style="font-size:11px;color:var(--text3)">Final Disbursement</div><div style="font-weight:600;color:var(--green)">${fmtIDR(s.finalDisburse||0)}</div></div>
+            <div><div style="font-size:11px;color:var(--text3)">Approval Authority</div><div style="font-weight:600">${s.authority||'—'}</div></div>
+          </div>
+          <div style="margin-bottom:12px">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Risk Mitigation Recommendations</div>
+            <div style="font-size:12px;color:var(--text2)">${s.mitigation||'—'}</div>
+          </div>
+          ${renderApprovalLog(s)}
+          <div style="margin-top:14px">
+            <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:8px">Keputusan Approval</div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label class="field-label">Catatan</label>
+              <textarea id="appr_note_${s.id}" placeholder="Tulis catatan approval..."></textarea>
+            </div>
+            <div class="flex">
+              <button class="btn btn-primary" onclick="doApprove('${s.id}','approved')">✓ Approve</button>
+              <button class="btn btn-danger" onclick="doApprove('${s.id}','rejected')">✕ Reject</button>
+              <button class="btn btn-secondary" onclick="viewDetail('${s.id}')">👁 Lihat Detail</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('approval-content').innerHTML=html;
+}
+
+function renderApprovalLog(s){
+  if(!s.approvalLog||!s.approvalLog.length) return '';
+  return `<div style="margin-bottom:12px">
+    <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px">Approval History</div>
+    ${s.approvalLog.map(l=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
+      <span style="color:var(--text3);min-width:100px">${l.by} (${l.role})</span>
+      <span class="badge ${l.action==='approved'?'badge-approved':'badge-rejected'}" style="font-size:10px">${l.action==='approved'?'✓ Approved':'✕ Rejected'}</span>
+      <span style="color:var(--text2);flex:1">${l.note||'—'}</span>
+      <span style="color:var(--text3)">${new Date(l.at).toLocaleDateString('id-ID')}</span>
+    </div>`).join('')}
+  </div>`;
+}
+
+function doApprove(id, action){
+  const s=submissions.find(x=>x.id===id);
+  if(!s) return;
+  const note=document.getElementById('appr_note_'+id).value;
+  const roleLabels={analyst:'Risk Analyst',manager:'Risk & AR Manager',cfo:'CFO'};
+  s.approvalLog=s.approvalLog||[];
+  s.approvalLog.push({by:currentRole,role:roleLabels[currentRole],action,note,at:new Date().toISOString()});
+  if(action==='rejected'){
+    s.status='rejected';
+  } else {
+    if(s.status==='analyst') s.status='manager';
+    else if(s.status==='manager') s.status='cfo';
+    else if(s.status==='cfo') s.status='approved';
+  }
+  s.updatedAt=new Date().toISOString();
+  saveData();
+  updateBadges();
+  renderApproval();
+  renderDashboard();
+}
+
+// ============ DETAIL VIEW ============
+function viewDetail(id){
+  const s=submissions.find(x=>x.id===id);
+  if(!s) return;
+  const type=s.type, brandCat=s.brandCat;
+  const sections=getScoringConfig(type,brandCat);
+  let scoringHtml='';
+  let grandTotal=0;
+  sections.forEach(sec=>{
+    let secTotal=0;
+    let rows='';
+    sec.items.forEach(item=>{
+      const v=s.scores[item.key]||0;
+      secTotal+=v;
+      const optLabel=item.options.find(o=>o.score===v||String(o.score)===String(v))?.label||v;
+      rows+=`<tr><td class="no-col">${item.no}</td><td>${item.label}</td><td>${optLabel}</td><td class="center" style="color:var(--text3)">${item.max}</td><td class="center score-col">${v}</td></tr>`;
+    });
+    grandTotal+=secTotal;
+    scoringHtml+=`<div class="card" style="margin-bottom:12px">
+      <div class="section-hdr"><span>${sec.label}</span><span>${sec.max} pts</span></div>
+      <div class="scroll-x"><table class="score-table"><thead><tr><th class="no-col">No</th><th>Criterion</th><th>Selection</th><th class="center">Max</th><th class="center">Score</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr class="subtotal"><td colspan="3" style="text-align:right">SUBTOTAL — ${sec.label}</td><td class="center">${sec.max}</td><td class="center">${secTotal.toFixed(1)}</td></tr></tfoot>
+      </table></div></div>`;
+  });
+  const tier=getScoreTier(s.totalScore);
+  const canEdit=s.status==='analyst'&&currentRole==='analyst';
+  const statusNextMap={analyst:'Analyst Review',manager:'Manager Review',cfo:'CFO Review',approved:'Approved',rejected:'Rejected',draft:'Draft'};
+  const stepStatus=['analyst','manager','cfo'];
+  const curStep=stepStatus.indexOf(s.status);
+  const stepsHtml=`<div class="stepper">
+    ${['Analyst','Risk & AR Manager','CFO'].map((lbl,i)=>{
+      const done=s.status==='approved'||(s.status!=='rejected'&&i<curStep)||(i===curStep&&s.status==='cfo'&&i<2);
+      const active=i===curStep&&s.status!=='approved'&&s.status!=='rejected';
+      const apprEntry=s.approvalLog?.filter(l=>l.role===(['Risk Analyst','Risk & AR Manager','CFO'][i]));
+      const actEntry=apprEntry?.slice(-1)[0];
+      return `${i>0?'<div class="step-line '+(i<=curStep||s.status==='approved'?'done':'')+'"></div>':''}
+      <div class="step">
+        <div class="step-circle ${s.status==='approved'?'done':(active?'active':(i<curStep?'done':'pending'))}">${s.status==='approved'||i<curStep?'✓':(i+1)}</div>
+        <div><div class="step-label">${lbl}</div><div class="step-sub">${actEntry?(actEntry.action==='approved'?'✓ Approved':'✕ Rejected'):i===curStep&&s.status!=='rejected'?'Menunggu':i>curStep?'Belum':'—'}</div></div>
+      </div>`;
+    }).join('')}
+  </div>`;
+  let html=`
+    <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center">
+      <button class="btn btn-secondary btn-sm" onclick="navigate('list')">← Kembali</button>
+      ${canEdit?`<button class="btn btn-primary btn-sm" onclick="editSubmission('${s.id}')">✎ Edit Submission</button>`:''}
+      <span class="badge ${s.status==='approved'?'badge-approved':s.status==='rejected'?'badge-rejected':'badge-orange'}">${statusNextMap[s.status]}</span>
+    </div>
+    <div class="card">
+      <div class="section-hdr">Approval Progress</div>
+      <div class="card-body">${stepsHtml}</div>
+    </div>
+    <div class="card">
+      <div class="section-hdr">Customer Information</div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+          <div><span style="color:var(--text3)">Customer Name: </span><strong>${s.custName}</strong></div>
+          <div><span style="color:var(--text3)">Business Entity: </span>${s.entity}</div>
+          <div><span style="color:var(--text3)">Date: </span>${s.date}</div>
+          <div><span style="color:var(--text3)">Sales: </span>${s.sales}</div>
+          <div><span style="color:var(--text3)">Business Field: </span>${s.field}</div>
+          <div><span style="color:var(--text3)">City: </span>${s.city}</div>
+          <div><span style="color:var(--text3)">PO Value: </span><strong>${fmtIDR(s.poValue)}</strong></div>
+          <div><span style="color:var(--text3)">TOP: </span>${s.top} days</div>
+          <div><span style="color:var(--text3)">Contribution Margin: </span>${s.cm}</div>
+          <div><span style="color:var(--text3)">Website: </span>${s.website||'N/A'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-hdr" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Scoring Result</span>
+        <span style="font-size:16px;font-weight:700">${s.totalScore} / 100 — ${s.verdictLabel}</span>
+      </div>
+      <div class="card-body" style="padding:0">
+        ${scoringHtml}
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-hdr">Calculator & Decision</div>
+      <div class="card-body" style="font-size:13px">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px">
+          <div><div style="color:var(--text3);font-size:11px">Base Risk Level</div><strong>${s.baseRisk}</strong></div>
+          <div><div style="color:var(--text3);font-size:11px">Score Tier</div><strong>${s.scoreTier}</strong></div>
+          <div><div style="color:var(--text3);font-size:11px">Final Risk Level</div><strong>${s.finalRisk}</strong></div>
+          <div><div style="color:var(--text3);font-size:11px">Disbursement Rate</div><strong>${s.disburseRate}%</strong></div>
+          <div><div style="color:var(--text3);font-size:11px">Final Disbursement</div><strong style="color:var(--green)">${fmtIDR(s.finalDisburse||0)}</strong></div>
+          <div><div style="color:var(--text3);font-size:11px">Authority Required</div><strong>${s.authority}</strong></div>
+        </div>
+      </div>
+    </div>
+    ${s.mitigation||s.notes?`<div class="card"><div class="section-hdr">Analyst Notes</div><div class="card-body">
+      ${s.mitigation?`<div class="form-group" style="margin-bottom:10px"><label class="field-label">Risk Mitigation</label><div style="font-size:13px;color:var(--text2)">${s.mitigation}</div></div>`:''}
+      ${s.notes?`<div class="form-group"><label class="field-label">Special Conditions</label><div style="font-size:13px;color:var(--text2)">${s.notes}</div></div>`:''}
+    </div></div>`:''}
+    ${s.approvalLog&&s.approvalLog.length?`<div class="card"><div class="section-hdr">Approval Log</div><div class="card-body">${renderApprovalLog(s)}</div></div>`:''}
+  `;
+  document.getElementById('detail-content').innerHTML=html;
+  navigate('detail');
+}
+
+function editSubmission(id){
+  const s=submissions.find(x=>x.id===id);
+  if(!s) return;
+  editingId=id;
+  navigate('new-scoring');
+  document.getElementById('f-type').value=s.type;
+  document.getElementById('f-brand-cat').value=s.brandCat||'bpc';
+  document.getElementById('brand-cat-wrap').style.display=s.type==='brand'?'':'none';
+  document.getElementById('f-date').value=s.date;
+  document.getElementById('f-sales').value=s.sales;
+  document.getElementById('f-cust').value=s.custName;
+  document.getElementById('f-entity').value=s.entity;
+  document.getElementById('f-field').value=s.field;
+  document.getElementById('f-address').value=s.address||'';
+  document.getElementById('f-city').value=s.city||'';
+  document.getElementById('f-value').value=s.poValue?s.poValue.toLocaleString('id-ID'):'';
+  document.getElementById('f-top').value=s.top;
+  document.getElementById('f-cm').value=s.cm;
+  document.getElementById('f-listed').value=s.listed||'No';
+  document.getElementById('f-web').value=s.website||'';
+  document.getElementById('f-mitigation').value=s.mitigation||'';
+  document.getElementById('f-notes').value=s.notes||'';
+  renderScoring(s.scores);
+  showTab('info');
+}
+
+// ============ TABS (form) ============
+function showTab(tab){
+  ['info','scoring','calc','submit'].forEach(t=>{
+    document.getElementById('tab-content-'+t).style.display=t===tab?'':'none';
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='scoring') renderScoring(currentScores);
+  if(tab==='calc') renderCalc();
+  if(tab==='submit') renderSubmitSummary();
+}
+
+function renderSubmitSummary(){
+  const {totalScore}=recalcScore();
+  const tier=getScoreTier(totalScore);
+  const custName=document.getElementById('f-cust').value||'—';
+  document.getElementById('submit-summary').innerHTML=`
+    <div class="card">
+      <div class="card-header"><div class="card-title">Ringkasan Scoring</div></div>
+      <div class="card-body" style="display:flex;align-items:center;gap:24px">
+        <div class="score-num ${tier.color}" style="font-size:52px">${totalScore}</div>
+        <div>
+          <div style="font-size:13px;color:var(--text3)">Customer</div>
+          <div style="font-size:16px;font-weight:700">${custName}</div>
+          <div style="margin-top:6px">${getVerdictBadge(tier.color,tier.label)}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ============ MASTER DATA ============
+function showMasterTab(tab){
+  ['scoring','calc','verdict'].forEach(t=>{
+    document.getElementById('mtab-'+t).classList.toggle('active',t===tab);
+  });
+  renderMaster(tab);
+}
+
+function renderMaster(tab){
+  const el=document.getElementById('master-content');
+  if(tab==='scoring'){
+    const md=masterData.scoring.gt;
+    let html='';
+    ['s1','s2','s3','s4','s5','s6'].forEach(sk=>{
+      const sec=md[sk];
+      html+=`<div class="card"><div class="card-header"><div class="card-title">${sec.label} (Max: ${sec.max} pts)</div></div>
+      <div class="card-body" style="padding:0">
+      <table class="score-table"><thead><tr><th>No</th><th>Criterion</th><th>Pilihan</th><th class="center">Score</th></tr></thead><tbody>`;
+      sec.items.forEach(item=>{
+        item.options.forEach((opt,oi)=>{
+          html+=`<tr>
+            ${oi===0?`<td class="no-col" rowspan="${item.options.length}">${item.no}</td><td rowspan="${item.options.length}">${item.label}</td>`:''}
+            <td>${opt.label}</td>
+            <td class="center"><input type="number" step="0.5" value="${opt.score}" style="width:70px;text-align:center;padding:4px;font-size:12px;border:1px solid var(--border2);border-radius:6px"
+              onchange="updateMasterScore('gt','${sk}','${item.key}',${oi},this.value)"></td>
+          </tr>`;
+        });
+      });
+      html+='</tbody></table></div></div>';
+    });
+    el.innerHTML=html+`<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-primary" onclick="saveMaster()">✓ Simpan Master Data</button></div>`;
+  } else if(tab==='calc'){
+    el.innerHTML=`<div class="card"><div class="card-header"><div class="card-title">Disbursement Rate per Risk Level</div></div><div class="card-body">
+      ${['STRONG','GOOD','NOT RECOMMEND','WEAK','REJECTED'].map(lv=>`
+      <div class="master-param">
+        <span style="font-weight:600;font-size:13px">${lv}</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:11px;color:var(--text3)">Disburse %</label>
+          <input type="number" value="${masterData.calc.disburseRate[lv]}" style="width:70px;text-align:center;padding:4px;font-size:12px;border:1px solid var(--border2);border-radius:6px"
+            onchange="masterData.calc.disburseRate['${lv}']=parseFloat(this.value)||0">
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:11px;color:var(--text3)">Max Cap (IDR)</label>
+          <input type="text" value="${masterData.calc.maxCap[lv].toLocaleString('id-ID')}" style="width:140px;padding:4px 8px;font-size:12px;border:1px solid var(--border2);border-radius:6px"
+            oninput="formatIDR(this)" onchange="masterData.calc.maxCap['${lv}']=parseIDR(this.value)">
+        </div>
+      </div>`).join('')}
+    </div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-primary" onclick="saveMaster()">✓ Simpan</button></div>`;
+  } else if(tab==='verdict'){
+    el.innerHTML=`<div class="card"><div class="card-header"><div class="card-title">Verdict Threshold (Score Range)</div></div><div class="card-body">
+      ${masterData.verdict.map((v,i)=>`
+      <div class="master-param">
+        <span style="font-weight:600;font-size:13px">${v.label}</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:11px;color:var(--text3)">Min</label>
+          <input type="number" value="${v.min}" style="width:70px;text-align:center;padding:4px;font-size:12px;border:1px solid var(--border2);border-radius:6px"
+            onchange="masterData.verdict[${i}].min=parseFloat(this.value)||0">
+          <label style="font-size:11px;color:var(--text3)">Max</label>
+          <input type="number" value="${v.max}" style="width:70px;text-align:center;padding:4px;font-size:12px;border:1px solid var(--border2);border-radius:6px"
+            onchange="masterData.verdict[${i}].max=parseFloat(this.value)||0">
+        </div>
+      </div>`).join('')}
+    </div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-primary" onclick="saveMaster()">✓ Simpan</button></div>`;
+  }
+}
+
+function updateMasterScore(type,sk,key,oi,val){
+  masterData.scoring[type][sk].items.find(i=>i.key===key).options[oi].score=parseFloat(val)||0;
+}
+
+function saveMaster(){
+  saveData();
+  alert('✓ Master data berhasil disimpan!');
+}
+
+// ============ DASHBOARD ============
+function renderDashboard(){
+  const total=submissions.length;
+  const pending=submissions.filter(s=>['analyst','manager','cfo'].includes(s.status)).length;
+  const approved=submissions.filter(s=>s.status==='approved').length;
+  const rejected=submissions.filter(s=>s.status==='rejected').length;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-pending').textContent=pending;
+  document.getElementById('stat-approved').textContent=approved;
+  document.getElementById('stat-rejected').textContent=rejected;
+  const recent=submissions.slice(0,8);
+  const tbody=document.getElementById('dash-recent-body');
+  if(!recent.length){ tbody.innerHTML='<tr><td colspan="6"><div class="empty-state" style="padding:16px">Belum ada data.</div></td></tr>'; return; }
+  tbody.innerHTML=recent.map(s=>`<tr onclick="viewDetail('${s.id}')">
+    <td>${s.date||'—'}</td>
+    <td><strong>${s.custName}</strong></td>
+    <td><span class="badge badge-orange" style="font-size:10px">${s.type==='gt'?'GT':'Brand'}</span></td>
+    <td><strong>${s.totalScore}</strong></td>
+    <td>${getVerdictBadge(s.verdictColor,s.verdictLabel)}</td>
+    <td>${getStatusBadge(s.status)}</td>
+  </tr>`).join('');
+}
+
+function updateBadges(){
+  const pending=submissions.filter(s=>['analyst','manager','cfo'].includes(s.status)).length;
+  document.getElementById('pending-badge').textContent=pending;
+  document.getElementById('approval-badge').textContent=submissions.filter(s=>s.status==='analyst'&&currentRole==='analyst'||s.status==='manager'&&currentRole==='manager'||s.status==='cfo'&&currentRole==='cfo').length||0;
+}
+
+// ============ INIT ============
+document.getElementById('f-date').valueAsDate=new Date();
+document.getElementById('current-date').textContent=new Date().toLocaleDateString('id-ID',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+onTypeChange();
+updateBadges();
+renderDashboard();
+</script>
+</body>
+</html>
